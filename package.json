@@ -9,7 +9,11 @@
     "start": "next start",
     "lint": "eslint",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "wfrp:normalize": "node scripts/migrations/wfrp/01-normalize.mjs",
+    "wfrp:split": "node scripts/migrations/wfrp/02-split-chapters.mjs",
+    "wfrp:docs": "node scripts/migrations/wfrp/03-render-docs.mjs",
+    "wfrp:migrate": "npm run wfrp:normalize && npm run wfrp:split && npm run wfrp:docs"
   },
   "dependencies": {
     "@tabler/icons-react": "^3.40.0",
@@ -30,6 +34,7 @@
     "@types/node": "^25.5.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
+    "babel-plugin-react-compiler": "^1.0.0",
     "eslint": "^9.39.4",
     "eslint-config-next": "16.1.7",
     "postcss": "^8",
