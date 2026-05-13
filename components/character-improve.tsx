@@ -15,13 +15,8 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { CAREERS } from "@/lib/wfrp/data/careers-index"
-import { getDefaultCareerCharacteristicTrack } from "@/lib/wfrp/data/career-progressions"
 import { computeSavedCharacter } from "@/lib/wfrp/engine/progression"
-import type {
-  AdvancementOption,
-  CareerTransitionOption,
-} from "@/lib/wfrp/types"
+import type { AdvancementOption } from "@/lib/wfrp/types"
 
 export function CharacterImprove() {
   const params = useParams<{ id: string }>()
@@ -42,7 +37,7 @@ export function CharacterImprove() {
           <CardContent className="space-y-4 py-10 text-center">
             <div className="text-lg font-semibold">Загружаем прокачку</div>
             <div className="text-sm text-muted-foreground">
-              Считаем доступный XP, требования ступени и варианты перехода.
+              Считаем доступный XP, требования ступени и стоимость улучшений.
             </div>
           </CardContent>
         </Card>
@@ -127,41 +122,6 @@ export function CharacterImprove() {
     }))
   }
 
-  function transitionCareer(option: CareerTransitionOption) {
-    if (option.cost > computed.availableExperience) return
-
-    updateCharacter(activeCharacter.id, (current) => {
-      const nextCareer = CAREERS[option.careerId]
-
-      return {
-        ...current,
-        currentCareerId: option.careerId,
-        currentCareerLevel: option.level,
-        careerCharacteristicTracks: {
-          ...current.careerCharacteristicTracks,
-          [option.careerId]:
-            current.careerCharacteristicTracks[option.careerId] ??
-            getDefaultCareerCharacteristicTrack(
-              nextCareer.classId,
-              current.draft.careerChoices.selectedCharacteristics
-            ),
-        },
-        careerHistory: [
-          ...current.careerHistory,
-          {
-            fromCareerId: current.currentCareerId,
-            fromLevel: current.currentCareerLevel,
-            toCareerId: option.careerId,
-            toLevel: option.level,
-            cost: option.cost,
-            changedClass: option.changedClass,
-            createdAt: new Date().toISOString(),
-          },
-        ],
-      }
-    })
-  }
-
   return (
     <div className="mx-auto flex min-h-svh max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -196,19 +156,19 @@ export function CharacterImprove() {
               <CardTitle>Сейчас по прогрессу</CardTitle>
               <CardDescription>
                 Сначала обнови полученный XP, затем проверь хватает ли его на
-                покупки и переходы.
+                дальнейшие улучшения.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 md:grid-cols-4">
+                <Info
+                  label="Остаток после создания"
+                  value={computed.creationExperienceBalance}
+                />
                 <Info label="Получено XP" value={computed.earnedExperience} />
                 <Info
                   label="Улучшения"
                   value={computed.spentPostCreationExperience}
-                />
-                <Info
-                  label="Переходы"
-                  value={computed.spentTransitionExperience}
                 />
                 <Info label="Осталось" value={computed.availableExperience} />
               </div>
@@ -242,7 +202,7 @@ export function CharacterImprove() {
               <CardTitle>Что нужно для завершения ступени</CardTitle>
               <CardDescription>
                 Это короткий чек-лист. Когда все пункты закрыты, можно увереннее
-                переходить на следующую ступень или в новую карьеру.
+                считать первую ступень завершённой.
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3 md:grid-cols-2">
@@ -283,7 +243,7 @@ export function CharacterImprove() {
 
           <UpgradeSection
             title="Навыки"
-            description="Обычная цена действует для навыков текущей и уже открытых ступеней. Остальные можно брать сразу, но дороже."
+            description="Обычная цена действует для навыков текущей карьеры. Остальные можно брать сразу, но дороже."
             options={computed.skillOptions}
             availableExperience={computed.availableExperience}
             onBuy={buySkill}
@@ -291,31 +251,11 @@ export function CharacterImprove() {
 
           <UpgradeSection
             title="Таланты"
-            description="Для закрытия ступени нужен хотя бы один талант текущего уровня. Остальные показаны для ориентира."
+            description="Для закрытия ступени нужен хотя бы один талант текущей карьеры. Остальные показаны для ориентира."
             options={computed.talentOptions}
             availableExperience={computed.availableExperience}
             onBuy={buyTalent}
           />
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Переходы по карьере</CardTitle>
-              <CardDescription>
-                Когда текущий уровень собран, выбирай: подняться выше, сменить
-                карьеру внутри класса или доплатить за переход в другой класс.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-3 md:grid-cols-2">
-              {computed.transitionOptions.map((option) => (
-                <TransitionCard
-                  key={`${option.careerId}-${option.level}-${option.cost}`}
-                  option={option}
-                  availableExperience={computed.availableExperience}
-                  onSelect={transitionCareer}
-                />
-              ))}
-            </CardContent>
-          </Card>
         </div>
 
         <aside className="space-y-6 xl:sticky xl:top-6 xl:self-start">
@@ -328,10 +268,6 @@ export function CharacterImprove() {
               <Legend
                 label="Вне карьеры x2"
                 tone="bg-secondary text-secondary-foreground"
-              />
-              <Legend
-                label="Откроется позже"
-                tone="bg-accent text-accent-foreground"
               />
               <Legend
                 label="Нужен GM"
@@ -390,25 +326,20 @@ function OptionCard({
   const disabled =
     !option.cost ||
     option.cost > availableExperience ||
-    option.availability === "gm-gated" ||
-    option.availability === "locked-future"
+    option.availability === "gm-gated"
   const badgeClass =
     option.availability === "available"
       ? "bg-primary/10 text-primary"
       : option.availability === "out-of-career-double-cost"
         ? "bg-secondary text-secondary-foreground"
-        : option.availability === "locked-future"
-          ? "bg-accent text-accent-foreground"
-          : "bg-destructive/10 text-destructive"
+        : "bg-destructive/10 text-destructive"
 
   const badgeLabel =
     option.availability === "available"
       ? "Карьера"
       : option.availability === "out-of-career-double-cost"
         ? "Вне карьеры x2"
-        : option.availability === "locked-future"
-          ? "Откроется позже"
-          : "Нужен GM"
+        : "Нужен GM"
 
   return (
     <div className="rounded-[20px] border border-border bg-background/70 p-4 text-sm">
@@ -434,49 +365,6 @@ function OptionCard({
         </div>
         <Button size="sm" disabled={disabled} onClick={() => onBuy(option.id)}>
           +1 шаг
-        </Button>
-      </div>
-    </div>
-  )
-}
-
-function TransitionCard({
-  option,
-  availableExperience,
-  onSelect,
-}: {
-  option: CareerTransitionOption
-  availableExperience: number
-  onSelect: (option: CareerTransitionOption) => void
-}) {
-  const disabled = option.disabled || option.cost > availableExperience
-
-  return (
-    <div className="rounded-[20px] border border-border bg-background/70 p-4 text-sm">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="font-medium">{option.careerLabel}</div>
-          <div className="text-xs text-muted-foreground">
-            {option.levelLabel}
-          </div>
-        </div>
-        <Badge
-          className={
-            option.changedClass
-              ? "bg-secondary text-secondary-foreground"
-              : "bg-primary/10 text-primary"
-          }
-        >
-          {option.changedClass ? "Новый класс" : `Ступень ${option.level}`}
-        </Badge>
-      </div>
-      <p className="mt-3 min-h-10 text-xs leading-5 text-muted-foreground">
-        {option.reason ?? "Переход по обычным правилам карьеры."}
-      </p>
-      <div className="flex items-center justify-between gap-3">
-        <div className="font-medium">{option.cost} XP</div>
-        <Button size="sm" disabled={disabled} onClick={() => onSelect(option)}>
-          Перейти
         </Button>
       </div>
     </div>

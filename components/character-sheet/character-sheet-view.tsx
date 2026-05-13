@@ -68,10 +68,7 @@ export function CharacterSheetView({
                 label="Карьера"
                 value={computed.currentCareer?.label ?? "-"}
               />
-              <Stat
-                label="Ступень"
-                value={`${character.currentCareerLevel} - ${computed.currentCareerLevelData?.label ?? "-"}`}
-              />
+              <Stat label="Ступень" value="Первая" />
               <Stat
                 label="Статус"
                 value={
@@ -240,8 +237,8 @@ export function CharacterSheetView({
                 compact
               />
               <Stat
-                label="Потрачено на переходы"
-                value={computed.spentTransitionExperience}
+                label="Остаток после создания"
+                value={computed.creationExperienceBalance}
                 compact
               />
               <Stat

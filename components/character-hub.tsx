@@ -46,7 +46,10 @@ export function CharacterHub() {
           <div className="grid gap-3 sm:grid-cols-3">
             <QuickInfo label="1. Создай" value="народ, карьеру и биографию" />
             <QuickInfo label="2. Сохрани" value="лист героя в журнале" />
-            <QuickInfo label="3. Развивай" value="XP, ступени и переходы" />
+            <QuickInfo
+              label="3. Развивай"
+              value="XP и улучшения первой ступени"
+            />
           </div>
         </div>
         <Button onClick={handleCreate}>Создать нового персонажа</Button>
@@ -114,10 +117,7 @@ export function CharacterHub() {
                   </CardHeader>
                   <CardContent className="space-y-4 text-sm">
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <Info
-                        label="Ступень"
-                        value={character.currentCareerLevel}
-                      />
+                      <Info label="Ступень" value="Первая" />
                       <Info
                         label="Статус"
                         value={
@@ -164,7 +164,7 @@ export function CharacterHub() {
           <Card>
             <CardContent className="py-10 text-center text-sm text-muted-foreground">
               Пока нет сохраненных героев. Создай первого персонажа и веди его
-              карьеру от черновика до смены класса.
+              от черновика до завершения первой ступени карьеры.
             </CardContent>
           </Card>
         )}

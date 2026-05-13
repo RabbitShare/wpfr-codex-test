@@ -2,9 +2,8 @@
 
 import * as React from "react"
 
-import { CAREERS } from "@/lib/wfrp/data/careers-index"
-import { getDefaultCareerCharacteristicTrack } from "@/lib/wfrp/data/career-progressions"
 import { createInitialDraft } from "@/hooks/use-character-builder"
+import { computeCharacter } from "@/lib/wfrp/engine/derived"
 import type {
   CharacterCollection,
   CharacterDraft,
@@ -12,7 +11,7 @@ import type {
   SavedCharacter,
 } from "@/lib/wfrp/types"
 
-const STORAGE_KEY = "wfrp-character-collection-v1"
+const STORAGE_KEY = "wfrp-character-collection-v3"
 
 type CharacterCollectionContextValue = {
   collection: CharacterCollection
@@ -63,7 +62,7 @@ function createSavedCharacter(draft: CharacterDraft): SavedCharacter | null {
     return null
   }
 
-  const career = CAREERS[draft.careerId]
+  const computedDraft = computeCharacter(draft)
   const now = new Date().toISOString()
 
   return {
@@ -71,17 +70,9 @@ function createSavedCharacter(draft: CharacterDraft): SavedCharacter | null {
     createdAt: now,
     updatedAt: now,
     draft,
-    currentCareerId: draft.careerId,
-    currentCareerLevel: 1,
+    creationExperienceBalance: computedDraft.availableExperience,
     earnedExperience: 0,
     postCreation: createEmptyDevelopmentState(),
-    careerCharacteristicTracks: {
-      [draft.careerId]: getDefaultCareerCharacteristicTrack(
-        career.classId,
-        draft.careerChoices.selectedCharacteristics
-      ),
-    },
-    careerHistory: [],
   }
 }
 

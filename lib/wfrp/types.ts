@@ -104,8 +104,6 @@ export type CareerId =
   | "fence"
   | "charlatan"
 
-export type CareerLevel = 1 | 2 | 3 | 4
-
 export type GenerationMethod = "rolled" | "reordered" | "allocated"
 export type StatusTier = "медный" | "серебряный" | "золотой"
 
@@ -175,28 +173,12 @@ export type CareerIndexData = {
 }
 
 export type CareerFirstLevelData = {
-  level?: CareerLevel
   label: string
   statusTier: StatusTier
   statusStanding: number
   skills: string[]
   talents: string[]
   trappings: string[]
-}
-
-export type CareerLevelData = {
-  level: CareerLevel
-  label: string
-  statusTier: StatusTier
-  statusStanding: number
-  skills: string[]
-  talents: string[]
-  trappings: string[]
-}
-
-export type CareerProgressionData = {
-  careerId: CareerId
-  levels: Record<CareerLevel, CareerLevelData>
 }
 
 export type RandomTableEntry<T extends string> = {
@@ -208,6 +190,7 @@ export type CharacteristicDraft = {
   method: GenerationMethod
   rolledValues: number[]
   assignedValues: CharacteristicRollSet
+  orderedIds: CharacteristicId[]
   extraPointsToFate: number
 }
 
@@ -266,31 +249,14 @@ export type DevelopmentState = {
   talentAdvances: TalentLevels
 }
 
-export type CareerCharacteristicTracks = Partial<
-  Record<CareerId, CharacteristicId[]>
->
-
-export type CareerTransition = {
-  fromCareerId: CareerId
-  fromLevel: CareerLevel
-  toCareerId: CareerId
-  toLevel: CareerLevel
-  cost: number
-  changedClass: boolean
-  createdAt: string
-}
-
 export type SavedCharacter = {
   id: string
   createdAt: string
   updatedAt: string
   draft: CharacterDraft
-  currentCareerId: CareerId
-  currentCareerLevel: CareerLevel
+  creationExperienceBalance: number
   earnedExperience: number
   postCreation: DevelopmentState
-  careerCharacteristicTracks: CareerCharacteristicTracks
-  careerHistory: CareerTransition[]
 }
 
 export type CharacterCollection = {
@@ -302,7 +268,6 @@ export type AdvancementAvailability =
   | "available"
   | "out-of-career-double-cost"
   | "gm-gated"
-  | "locked-future"
 
 export type AdvancementOption = {
   id: string
@@ -321,21 +286,11 @@ export type CareerRequirementStatus = {
   required: number
 }
 
-export type CareerTransitionOption = {
-  careerId: CareerId
-  careerLabel: string
-  level: CareerLevel
-  levelLabel: string
-  cost: number
-  changedClass: boolean
-  disabled: boolean
-  reason?: string
-}
-
 export type DraftMeta = {
   step: StepId
   acceptedRandomSpecies: boolean
   careerRollMode: "none" | "single" | "triple"
+  randomCareerOptions: CareerId[]
   acceptedRandomCharacteristics: boolean
   reorderedCharacteristics: boolean
 }
@@ -424,8 +379,7 @@ export type ComputedCharacter = {
 export type ComputedSavedCharacter = {
   base: ComputedCharacter
   currentCareer: CareerIndexData | null
-  currentCareerLevelData: CareerLevelData | null
-  currentCareerTrack: CharacteristicId[]
+  currentCareerLevelData: CareerFirstLevelData | null
   availableCareerCharacteristics: CharacteristicId[]
   highlightedCareerCharacteristics: CharacteristicId[]
   availableCareerSkills: string[]
@@ -433,9 +387,9 @@ export type ComputedSavedCharacter = {
   characteristics: ComputedCharacteristic[]
   skills: ComputedSkill[]
   talents: ComputedTalent[]
+  creationExperienceBalance: number
   earnedExperience: number
   spentPostCreationExperience: number
-  spentTransitionExperience: number
   availableExperience: number
   currentTierRequirement: number
   isCurrentCareerLevelComplete: boolean
@@ -445,7 +399,6 @@ export type ComputedSavedCharacter = {
   characteristicOptions: AdvancementOption[]
   skillOptions: AdvancementOption[]
   talentOptions: AdvancementOption[]
-  transitionOptions: CareerTransitionOption[]
 }
 
 export type ClassEquipmentData = {

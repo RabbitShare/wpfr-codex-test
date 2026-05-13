@@ -75,6 +75,7 @@ export function createCharacteristicDraft(
       method,
       rolledValues: [],
       assignedValues: createAllocatedCharacteristicValues().values,
+      orderedIds: [...CHARACTERISTIC_ORDER],
       extraPointsToFate: 0,
     }
   }
@@ -85,6 +86,7 @@ export function createCharacteristicDraft(
     method,
     rolledValues,
     assignedValues: assignRolledValues(rolledValues),
+    orderedIds: [...CHARACTERISTIC_ORDER],
     extraPointsToFate: 0,
   }
 }

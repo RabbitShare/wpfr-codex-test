@@ -14,6 +14,7 @@ import {
 import {
   assignRolledValues,
   createCharacteristicDraft,
+  reorderRolledValues,
   rollCharacteristicValues,
   setAllocatedCharacteristic,
 } from "@/lib/wfrp/engine/characteristics"
@@ -79,6 +80,7 @@ function createStableCharacteristicDraft() {
     method: "rolled" as const,
     rolledValues,
     assignedValues: assignRolledValues(rolledValues),
+    orderedIds: [...CHARACTERISTIC_ORDER],
     extraPointsToFate: 0,
   }
 }
@@ -91,6 +93,7 @@ export function createInitialDraft(
       step: "species",
       acceptedRandomSpecies: false,
       careerRollMode: "none",
+      randomCareerOptions: [],
       acceptedRandomCharacteristics: false,
       reorderedCharacteristics: false,
     },
@@ -249,6 +252,8 @@ export function useCharacterBuilder(options: UseCharacterBuilderOptions = {}) {
         meta: {
           ...current.meta,
           acceptedRandomSpecies: acceptedRandom,
+          careerRollMode: "none",
+          randomCareerOptions: [],
         },
       }
     })
@@ -263,7 +268,8 @@ export function useCharacterBuilder(options: UseCharacterBuilderOptions = {}) {
 
   function setCareer(
     careerId: CareerId,
-    rollMode: "none" | "single" | "triple" = "none"
+    rollMode: "none" | "single" | "triple" = "none",
+    randomCareerOptions: CareerId[] = []
   ) {
     patchDraft((current) => ({
       ...current,
@@ -284,6 +290,7 @@ export function useCharacterBuilder(options: UseCharacterBuilderOptions = {}) {
       meta: {
         ...current.meta,
         careerRollMode: rollMode,
+        randomCareerOptions,
       },
     }))
   }
@@ -299,9 +306,18 @@ export function useCharacterBuilder(options: UseCharacterBuilderOptions = {}) {
     const shuffled = [...pool].sort(() => Math.random() - 0.5)
     const picked =
       mode === "single" ? shuffled.slice(0, 1) : shuffled.slice(0, 3)
+    const randomCareerOptions = picked.map((career) => career.id)
 
     if (picked.length === 1) {
-      setCareer(picked[0].id, mode)
+      setCareer(picked[0].id, mode, randomCareerOptions)
+    } else {
+      patchDraft((current) => ({
+        ...current,
+        meta: {
+          ...current.meta,
+          randomCareerOptions,
+        },
+      }))
     }
 
     return picked
@@ -334,24 +350,40 @@ export function useCharacterBuilder(options: UseCharacterBuilderOptions = {}) {
         characteristics: {
           ...current.characteristics,
           rolledValues,
-          assignedValues: assignRolledValues(rolledValues),
+          assignedValues:
+            current.characteristics.method === "reordered"
+              ? reorderRolledValues(
+                  rolledValues,
+                  current.characteristics.orderedIds
+                )
+              : assignRolledValues(rolledValues),
         },
       }
     })
   }
 
   function setAssignedRoll(characteristicId: CharacteristicId, value: number) {
-    patchDraft((current) => ({
-      ...current,
-      characteristics: {
-        ...current.characteristics,
-        assignedValues: setAllocatedCharacteristic(
-          current.characteristics.assignedValues,
-          characteristicId,
-          value
-        ),
-      },
-    }))
+    patchDraft((current) => {
+      const assignedValues =
+        current.characteristics.method === "allocated"
+          ? setAllocatedCharacteristic(
+              current.characteristics.assignedValues,
+              characteristicId,
+              value
+            )
+          : {
+              ...current.characteristics.assignedValues,
+              [characteristicId]: Math.max(2, Math.min(20, value)),
+            }
+
+      return {
+        ...current,
+        characteristics: {
+          ...current.characteristics,
+          assignedValues,
+        },
+      }
+    })
   }
 
   function setExtraPointsToFate(value: number) {

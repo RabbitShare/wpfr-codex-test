@@ -21,7 +21,11 @@ import {
 } from "@/lib/wfrp/data/flavor"
 import { CHARACTERISTICS, SPECIES_LIST } from "@/lib/wfrp/data/species"
 import { SPECIES_OPTIONS } from "@/lib/wfrp/data/species-options"
-import { CAREER_CLASSES, CAREER_LIST } from "@/lib/wfrp/data/careers-index"
+import {
+  CAREER_CLASSES,
+  CAREER_LIST,
+  CAREERS,
+} from "@/lib/wfrp/data/careers-index"
 import { CAREER_FIRST_LEVELS } from "@/lib/wfrp/data/career-first-levels"
 import { getCharacteristicAllocationRemaining } from "@/lib/wfrp/engine/derived"
 import { useCharacterBuilder } from "@/hooks/use-character-builder"
@@ -203,10 +207,10 @@ export function BuilderShell({
     resetDraft,
   } = useCharacterBuilder({ initialDraft, onDraftChange })
 
-  const [careerOptions, setCareerOptions] = React.useState<typeof CAREER_LIST>(
-    []
-  )
   const allocationRemaining = getCharacteristicAllocationRemaining(draft)
+  const careerOptions = draft.meta.randomCareerOptions
+    .map((careerId) => CAREERS[careerId])
+    .filter((career) => Boolean(career))
 
   const activeStepIndex = BUILDER_STEPS.indexOf(draft.meta.step)
   const canGoBack = activeStepIndex > 0
@@ -250,8 +254,7 @@ export function BuilderShell({
   }
 
   function handleCareerRoll(mode: "single" | "triple") {
-    const options = chooseRandomCareer(mode)
-    setCareerOptions(options)
+    chooseRandomCareer(mode)
   }
 
   function renderSpeciesStep() {
